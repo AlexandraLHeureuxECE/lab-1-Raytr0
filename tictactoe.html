@@ -2,9 +2,242 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keyboard Tic-Tac-Toe</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #666;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .status {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            color: #555;
+            font-weight: bold;
+            height: 30px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            background-color: #333;
+            border: 5px solid #333;
+            border-radius: 10px;
+        }
+
+        .cell {
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s;
+            outline: none; /* Removes default browser outline */
+        }
+
+        /* Mouse Hover */
+        .cell:hover {
+            background-color: #e6e6e6;
+        }
+
+        /* Keyboard Focus Indicator */
+        .cell:focus {
+            background-color: #ffe680; /* Yellow highlight when selected */
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
+        }
+
+        .cell.x { color: #007bff; }
+        .cell.o { color: #ff4d4d; }
+
+        .restart-btn {
+            margin-top: 25px;
+            padding: 10px 20px;
+            font-size: 1rem;
+            background-color: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .restart-btn:hover { background-color: #555; }
+    </style>
 </head>
 <body>
 
+<h1>Tic-Tac-Toe</h1>
+<p>Use <strong>Arrows</strong> to move, <strong>Enter</strong> to play, <strong>R</strong> to restart</p>
+<div class="status" id="status">Player X's Turn</div>
+
+<div class="board" id="board">
+    <div class="cell" data-index="0" tabindex="0"></div>
+    <div class="cell" data-index="1" tabindex="0"></div>
+    <div class="cell" data-index="2" tabindex="0"></div>
+    <div class="cell" data-index="3" tabindex="0"></div>
+    <div class="cell" data-index="4" tabindex="0"></div>
+    <div class="cell" data-index="5" tabindex="0"></div>
+    <div class="cell" data-index="6" tabindex="0"></div>
+    <div class="cell" data-index="7" tabindex="0"></div>
+    <div class="cell" data-index="8" tabindex="0"></div>
+</div>
+
+<button class="restart-btn" id="restartBtn">Restart Game</button>
+
+<script>
+    const statusDisplay = document.getElementById('status');
+    const cells = document.querySelectorAll('.cell');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let gameActive = true;
+    let currentPlayer = "X";
+    let gameState = ["", "", "", "", "", "", "", "", ""];
+
+    const winningConditions = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+    ];
+
+    // --- Logic Functions ---
+
+    function handleCellPlayed(clickedCell, clickedCellIndex) {
+        gameState[clickedCellIndex] = currentPlayer;
+        clickedCell.innerText = currentPlayer;
+        clickedCell.classList.add(currentPlayer.toLowerCase());
+    }
+
+    function handlePlayerChange() {
+        currentPlayer = currentPlayer === "X" ? "O" : "X";
+        statusDisplay.innerText = `Player ${currentPlayer}'s Turn`;
+    }
+
+    function handleResultValidation() {
+        let roundWon = false;
+        for (let i = 0; i <= 7; i++) {
+            const winCondition = winningConditions[i];
+            let a = gameState[winCondition[0]];
+            let b = gameState[winCondition[1]];
+            let c = gameState[winCondition[2]];
+
+            if (a === '' || b === '' || c === '') continue;
+            if (a === b && b === c) {
+                roundWon = true;
+                break;
+            }
+        }
+
+        if (roundWon) {
+            statusDisplay.innerText = `Player ${currentPlayer} has won!`;
+            gameActive = false;
+            return;
+        }
+
+        if (!gameState.includes("")) {
+            statusDisplay.innerText = `Game ended in a draw!`;
+            gameActive = false;
+            return;
+        }
+
+        handlePlayerChange();
+    }
+
+    function attemptMove(cell, index) {
+        if (gameState[index] !== "" || !gameActive) return;
+        handleCellPlayed(cell, index);
+        handleResultValidation();
+    }
+
+    // --- Mouse Interaction ---
+
+    cells.forEach(cell => {
+        cell.addEventListener('click', (e) => {
+            const index = parseInt(e.target.getAttribute('data-index'));
+            attemptMove(e.target, index);
+        });
+    });
+
+    // --- Keyboard Interaction ---
+
+    document.addEventListener('keydown', (e) => {
+        // Check if focus is currently inside the board (or board just loaded)
+        const active = document.activeElement;
+        const isCell = active.classList.contains('cell');
+
+        // "R" Key for Restart
+        if (e.key.toLowerCase() === 'r') {
+            handleRestartGame();
+            return;
+        }
+
+        // Logic for Arrow Keys
+        if (isCell) {
+            let index = parseInt(active.getAttribute('data-index'));
+
+            if (e.key === "ArrowRight") {
+                if (index % 3 !== 2) cells[index + 1].focus();
+            }
+            else if (e.key === "ArrowLeft") {
+                if (index % 3 !== 0) cells[index - 1].focus();
+            }
+            else if (e.key === "ArrowDown") {
+                if (index + 3 < 9) cells[index + 3].focus();
+            }
+            else if (e.key === "ArrowUp") {
+                if (index - 3 >= 0) cells[index - 3].focus();
+            }
+            else if (e.key === "Enter" || e.key === " ") {
+                attemptMove(active, index);
+            }
+        } else {
+            // If focus isn't on the board yet, move it to the first cell on any arrow key
+            if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+                cells[0].focus();
+            }
+        }
+    });
+
+    // --- Restart Logic ---
+
+    function handleRestartGame() {
+        gameActive = true;
+        currentPlayer = "X";
+        gameState = ["", "", "", "", "", "", "", "", ""];
+        statusDisplay.innerText = `Player ${currentPlayer}'s Turn`;
+        cells.forEach(cell => {
+            cell.innerText = "";
+            cell.classList.remove('x');
+            cell.classList.remove('o');
+        });
+        cells[0].focus(); // Reset focus to top-left
+    }
+
+    restartBtn.addEventListener('click', handleRestartGame);
+
+    // Focus first cell on load so keyboard works immediately
+    cells[0].focus();
+</script>
 </body>
 </html>
